@@ -331,8 +331,9 @@
 
     <!-- Верхня панель -->
     <div class="header">
-        <div class="stat-box hearts">
-            ❤️ <span id="heartsDisplay">5</span>
+        <div class="stat-box hearts" style="flex-direction: column; align-items: flex-start; gap: 2px;">
+            <div>❤️ <span id="heartsDisplay">5</span></div>
+            <div id="heartTimer" style="font-size: 11px; color: var(--muted); font-weight: 600; display: none;">+1 через 5:00</div>
         </div>
         <div class="stat-box score">
             ⭐ <span id="scoreDisplay">0</span>
@@ -594,12 +595,79 @@
         let isLocked = false;
         let penaltyInterval = null;
 
+        const HEART_REGEN_MS = 5 * 60 * 1000; // 5 хвилин на відновлення 1 сердечка
+        const MAX_AUTO_HEARTS = 5;
+
         function saveState() {
+            if (state.hearts < MAX_AUTO_HEARTS) {
+                if (!localStorage.getItem('eng_next_heart_time')) {
+                    localStorage.setItem('eng_next_heart_time', Date.now() + HEART_REGEN_MS);
+                }
+            } else {
+                localStorage.removeItem('eng_next_heart_time');
+            }
+
             localStorage.setItem('eng_score', state.score);
             localStorage.setItem('eng_hearts', state.hearts);
             localStorage.setItem('eng_level', state.level);
             updateHeader();
         }
+        function processHeartRegen() {
+            const timerEl = document.getElementById('heartTimer');
+
+            if (state.hearts >= MAX_AUTO_HEARTS) {
+                localStorage.removeItem('eng_next_heart_time');
+                if (timerEl) timerEl.style.display = 'none';
+                return;
+            }
+
+            let nextHeartTime = parseInt(localStorage.getItem('eng_next_heart_time'));
+            if (!nextHeartTime || isNaN(nextHeartTime)) {
+                nextHeartTime = Date.now() + HEART_REGEN_MS;
+                localStorage.setItem('eng_next_heart_time', nextHeartTime);
+            }
+
+            const now = Date.now();
+
+            // Якщо час вийшов (або минуло кілька інтервалів, поки гра була закрита)
+            if (now >= nextHeartTime) {
+                const passedMs = now - nextHeartTime;
+                const earnedHearts = 1 + Math.floor(passedMs / HEART_REGEN_MS);
+
+                state.hearts = Math.min(MAX_AUTO_HEARTS, state.hearts + earnedHearts);
+
+                if (state.hearts < MAX_AUTO_HEARTS) {
+                    const remainder = passedMs % HEART_REGEN_MS;
+                    localStorage.setItem('eng_next_heart_time', now + (HEART_REGEN_MS - remainder));
+                } else {
+                    localStorage.removeItem('eng_next_heart_time');
+                }
+
+                saveState();
+
+                // Якщо гравець чекав на екрані "Сердечка закінчились", повертаємо його в гру
+                const noHeartsEl = document.getElementById('noHeartsScreen');
+                if (noHeartsEl && noHeartsEl.classList.contains('active') && state.hearts > 0) {
+                    selectLevel(state.level);
+                }
+                return;
+            }
+
+            // Оновлюємо текст таймера під сердечками
+            if (timerEl) {
+                const remainingSec = Math.ceil((nextHeartTime - now) / 1000);
+                const mins = Math.floor(remainingSec / 60);
+                const secs = String(remainingSec % 60).padStart(2, '0');
+                timerEl.style.display = 'block';
+                timerEl.innerText = `+1 через ${mins}:${secs}`;
+            }
+        }
+
+        // Запускаємо перевірку відновлення сердечок щосекунди
+        setInterval(processHeartRegen, 1000);
+        processHeartRegen();
+
+
 
         function updateHeader() {
             document.getElementById('heartsDisplay').innerText = state.hearts;
