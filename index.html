@@ -5,7 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>English in Context</title>
     <script src="https://telegram.org"></script>
-    <script src="https://adsgram.ai"></script>
+    
+    <!-- Скрипт Monetag з вашого кабінету -->
+    <script src='https://libtl.com' data-zone='12479170' data-sdk='show_12479170'></script>
+
     <style>
         :root {
             --bg: #12151e;
@@ -439,12 +442,6 @@
             tg.expand();
         }
 
-        // ⚠️ ВСТАВ СЮДИ НОВИЙ BLOCK ID ВІД ADSGRAM ДЛЯ ЦЬОГО БОТА
-        const ADSGRAM_BLOCK_ID = "65088";
-        let AdController = null;
-        if (window.Adsgram && ADSGRAM_BLOCK_ID !== "65088") {
-            AdController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
-        }
 
         // ==========================================
         // 🎵 ЗВУКИ ТА ФОНОВА МЕЛОДІЯ
@@ -860,19 +857,19 @@
         setInterval(updateAdButtonsUI, 1000);
 
         function watchAdForHearts() {
-            if (getAdCooldownRemaining() > 0) return;
-            playSound('click');
-
-            if (AdController) {
-                AdController.show().then(() => {
+            if (typeof show_12479170 === 'function') {
+                show_12479170().then(() => {
+                    // Викликаємо вашу готову функцію нарахування сердечок і таймера
                     grantHearts();
-                }).catch(() => {
-                    alert("Реклама зараз недоступна або не була доглянута до кінця.");
+                }).catch((error) => {
+                    console.log('Реклама не переглянута або закрита завчасно:', error);
                 });
             } else {
-                grantHearts();
+                alert('Реклама ще завантажується. Спробуйте через кілька секунд.');
             }
         }
+
+
 
         function grantHearts() {
             localStorage.setItem('eng_ad_next_time', Date.now() + AD_COOLDOWN_MS);
